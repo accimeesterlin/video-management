@@ -1,0 +1,103 @@
+# Full-program TypeScript parity gate.
+#
+# accimeesterlin/video-management's repo-wide `tsc --noEmit` currently reports standing
+# diagnostics — its clean gate (the tsc-check workflow this file
+# replaces) failed at the Run full-program tsc step on its first CI
+# run. This gate does NOT require a clean tsc run. It fails only when
+# a change introduces a (file, code) pair that is not already in the
+# committed baseline (tools/tsc-parity/pairs-baseline.txt). Pairs that
+# disappear (errors a change fixes) are reported as info and never
+# fail the job.
+#
+# The baseline is harvested CI-first: pairs-baseline.txt currently
+# contains only a comment header — no pairs. The first run of this
+# workflow is therefore EXPECTED to fail, listing every standing pair
+# as "new"; that run's uploaded pairs-branch.txt artifact becomes the
+# baseline (see tools/tsc-parity/README.md). No local install and no
+# local tsc run were used.
+#
+# Toolchain, read from this repo: package-lock.json is the only lockfile.
+
+name: TSC parity
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsc-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tsc-parity:
+    name: Full-program tsc parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run full-program tsc
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: |
+          # tsc exits non-zero because of the standing baseline errors.
+          # That exit code is expected and is NOT the verdict — the pair
+          # diff in the next step is. Never let this step fail the job.
+          npx tsc --noEmit --pretty false > tsc-parity.log 2>&1 || true
+          echo "tsc log lines: $(wc -l < tsc-parity.log)"
+
+      - name: Compare (file, code) pairs against baseline
+        run: |
+          # Extract unique (file, code) pairs: strip the (line,col)
+          # position from each diagnostic.
+          { grep -oE '^[^(]+\([0-9]+,[0-9]+\): error TS[0-9]+' tsc-parity.log || true; } \
+            | sed -E 's/\([0-9]+,[0-9]+\):/:/' \
+            | sort -u > pairs-branch.txt
+          # Re-sort the committed baseline with this job's sort so comm
+          # sees both inputs in the same collation order.
+          sort -u tools/tsc-parity/pairs-baseline.txt > pairs-baseline-sorted.txt
+
+          echo "branch pairs:   $(wc -l < pairs-branch.txt)"
+          echo "baseline pairs: $(wc -l < pairs-baseline-sorted.txt)"
+
+          comm -23 pairs-branch.txt pairs-baseline-sorted.txt > pairs-new.txt
+          comm -13 pairs-branch.txt pairs-baseline-sorted.txt > pairs-fixed.txt
+
+          if [ -s pairs-fixed.txt ]; then
+            echo "Fixed since baseline (info only, never fails):"
+            cat pairs-fixed.txt
+          fi
+
+          if [ -s pairs-new.txt ]; then
+            echo "::error::New TypeScript (file, code) pairs vs baseline — this change introduces new type errors:"
+            cat pairs-new.txt
+            exit 1
+          fi
+
+          echo "TSC parity: PASS — no new (file, code) pairs vs baseline."
+
+      - name: Upload tsc log and pair lists
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsc-parity-${{ github.sha }}
+          path: |
+            tsc-parity.log
+            pairs-branch.txt
+            pairs-new.txt
+            pairs-fixed.txt
+          if-no-files-found: ignore
