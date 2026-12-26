@@ -1,17 +1,8 @@
-# TSC parity baseline for accimeesterlin/video-management — NO PAIRS YET.
-#
-# This file intentionally contains no (file, code) pairs. The baseline
-# is harvested CI-first from the first run of
-# .github/workflows/tsc-parity.yml: that run extracts pairs-branch.txt
-# from the repo's full-program `tsc --noEmit` output and uploads it as
-# a workflow artifact (the run also prints the pairs as its "new
-# pairs" list, because against an empty baseline every standing pair
-# is new — the first run failing is the harvest working, not a
-# regression). Replace this file's contents with that pairs-branch.txt
-# and commit the result in its own PR; the baseline diff is the
-# review surface. See tools/tsc-parity/README.md.
-#
-# Until the harvest is committed, the parity job fails on every run
-# by design. Comment lines in this file are ignored by the gate in
-# effect (they sort into the baseline and can only ever appear in the
-# info-only "fixed since baseline" list).
+# TSC parity baseline for accimeesterlin/video-management — harvested Dec 25, 2026 from the first
+# TSC parity CI run (pairs as printed by that run's compare step;
+# duplicates removed, sorted unique). See tools/tsc-parity/README.md.
+src/app/api/admin/kpis/route.ts: error TS18046
+src/app/api/admin/kpis/route.ts: error TS2339
+src/app/api/billing/portal/route.ts: error TS18046
+src/app/api/billing/portal/route.ts: error TS2339
+src/app/api/payments/webhook/route.ts: error TS18046
