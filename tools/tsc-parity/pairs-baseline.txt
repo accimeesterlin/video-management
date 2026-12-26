@@ -1,0 +1,12 @@
+# TSC parity baseline for accimeesterlin/video-management — harvested Dec 25, 2026 from the first
+# TSC parity CI run (pairs as printed by that run's compare step;
+# duplicates removed, sorted unique). See tools/tsc-parity/README.md.
+src/app/api/integrations/credentials/route.ts: error TS7016
+src/app/api/team/route.ts: error TS18047
+src/app/api/team/route.ts: error TS2322
+src/app/dashboard/videos/[id]/page.tsx: error TS18047
+src/app/dashboard/videos/[id]/page.tsx: error TS2304
+src/app/dashboard/videos/[id]/page.tsx: error TS2339
+src/app/dashboard/videos/page.tsx: error TS18046
+src/app/dashboard/videos/page.tsx: error TS2345
+src/lib/email.ts: error TS7016
